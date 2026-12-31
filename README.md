@@ -1,121 +1,81 @@
 # Rural Learning Portal
 
-A full-stack web-based e-learning platform built with **Node.js, Express, MySQL, and vanilla HTML/CSS/JavaScript** to connect teachers and students in low-resource or rural environments.
-
----
+A full-stack e-learning platform built with **Node.js, Express, MySQL and vanilla HTML/CSS/JavaScript** to connect teachers and students in low-resource or rural environments.
 
 ## Problem
-Students in rural and bandwidth-constrained areas often lack centralized, lightweight access to recorded lectures, downloadable study notes, structured assignments, and self-paced assessments, while teachers lack a simple portal to publish content and monitor student progress.
+Students in rural and low-bandwidth areas often lack simple, central access to recorded lectures, study notes, assignments and self-paced tests. Teachers lack an easy way to publish content and follow student progress.
 
 ## Solution
-Rural Learning Portal provides a single self-hosted web application with role-based access for **Students** and **Teachers**. Teachers can upload video lectures, share PDF/PPT/DOC study materials, post assignments, and create timed MCQ quizzes; students can browse materials, submit assignments, take server-graded quizzes, track their progress, and message teachers or classmates.
-
----
+A single self-hosted web application with separate **Student** and **Teacher** roles. Teachers publish lectures, materials, assignments and quizzes. Students study, submit work, take quizzes, track progress and send messages.
 
 ## Features
-- **Role-Based Authentication & Profiles**: JWT-authenticated registration and login (`student` and `teacher` roles) with bcrypt password hashing and editable user profiles.
-- **Video Lectures**: Teachers upload and manage video lectures (up to 1 GB via Multer); students search and stream lessons.
-- **Study Library**: Teachers upload PDF, PPT, PPTX, DOC, and DOCX notes (up to 200 MB); students filter and download materials grouped by subject.
-- **Assignments & Submissions**: Teachers create and delete assignments; students upload assignment submissions (up to 50 MB).
-- **Timed Server-Graded Quizzes**: Teachers create multi-question MCQ quizzes with a duration; students take timed quizzes (one attempt per quiz), with correct answers hidden prior to submission and grading enforced on the server.
-- **Analytics & Honor Board**: Student performance summary (quiz accuracy, portal rank, subject breakdown) and a top-20 student scoreboard.
-- **Classroom Chat**: Polling-based 1-to-1 messaging between peers and teachers/mentors with online and typing indicators.
-
----
+- **Authentication:** JWT login, bcrypt password hashing and editable profiles.
+- **Video lectures:** Teachers upload videos (up to 1 GB); students search and watch them.
+- **Study materials:** PDF, PPT, PPTX, DOC and DOCX files (up to 200 MB), grouped by subject.
+- **Assignments:** Teachers create them; students upload submissions (up to 50 MB).
+- **Quizzes:** Timed MCQ quizzes with one attempt, graded on the server.
+- **Analytics:** Quiz accuracy, rank, subject breakdown and a top-20 scoreboard.
+- **Chat:** One-to-one messaging with online and typing indicators.
 
 ## Architecture
-
 ```
-Software Engineering/
-├── backend/
-│   ├── server.js               # Express app, static frontend & /uploads serving, API routes
-│   ├── Db.js                   # MySQL connection pool (mysql2)
-│   ├── Auth.js / Auth.routes.js
-│   ├── Upload.js               # Multer storage & file-size/type filters
-│   ├── Video.routes.js         # /api/videos
-│   ├── Material.routes.js      # /api/materials
-│   ├── Assignment.routes.js    # /api/assignments
-│   ├── Quiz.routes.js          # /api/quizzes (server-side grading + studentOnly submit)
-│   ├── Analytics.routes.js     # /api/analytics
-│   ├── Chat.routes.js          # /api/chat
-│   ├── setup.js                # Initial DB & table creation script
-│   ├── migrate.js              # Schema migration script
-│   └── .env.example            # Environment variable template
-└── frontend/
-    ├── api.js                  # Fetch & XHR API client + sessionStorage auth helpers
-    ├── Main.js                 # Shared UI animations, modals, and dynamic sidebar
-    ├── index.html              # Landing page
-    ├── Login.html / Register.html
-    ├── Dashboard-student.html / Dashboard-teacher.html
-    ├── Tutorials.html / Upload-video.html / watch.html
-    ├── Materials.html / Upload-materials.html
-    ├── Assignments.html / Assignments-student.html
-    ├── Quiz.html / Progress.html / Scoreboard.html / Chat.html
-    └── student-profile.html / Teacher-profile.html
+Browser (HTML, CSS, JavaScript)
+        |
+Express server (REST API, static files, uploads)
+        |
+MySQL database (rural_learning_db)
 ```
-
----
+- `backend/`: server, API routes, authentication, uploads and database scripts
+- `frontend/`: web pages and the shared API client
 
 ## Setup
+**Requirements:** Node.js (v18 or later) and MySQL Server.
 
-### Prerequisites
-- Node.js (v18+ recommended)
-- MySQL Server
-
-### Installation
-1. Clone the repository and install backend dependencies:
+1. Install dependencies:
    ```bash
    cd backend
    npm install
    ```
-2. Create `backend/.env` from the template and fill in your local credentials:
+2. Create your settings file and fill in your values:
    ```bash
    cp .env.example .env
    ```
-3. Initialize the MySQL database and tables (`rural_learning_db`):
+   On Windows CMD, use `copy .env.example .env`.
+3. Create the database and tables:
    ```bash
    node setup.js
    ```
-4. Start the server (serves both the API and the frontend):
+4. Start the server:
    ```bash
    node server.js
    ```
-5. Open `http://localhost:5000/index.html` in your browser.
-
----
+5. Open `http://localhost:5000/index.html`.
 
 ## Testing
-Verified end-to-end against a live Express server and MySQL instance (`20/20` checks passing):
-- **Health & Auth**: `/api/health` (`200`), teacher & student registration (`201`), login (`200`), and profile retrieval (`200`).
-- **Assignments**: Assignment creation and teacher submission listing (`/api/assignments/teacher/all-submissions`, `200`).
-- **Quiz Security & Server-Side Grading**:
-  - Student `GET /api/quizzes` omits `correct` answers (`undefined`), while teacher `GET /api/quizzes` includes them.
-  - Teacher `POST /api/quizzes/:id/submit` is blocked with `403` (`studentOnly`).
-  - Submitting a fake score-only payload (`{ score: 999, total: 2 }`) without `answers` is rejected with `400`.
-  - Submitting answers alongside a fake `score` ignores the client score and records the server-computed score (`1/2`).
-  - Duplicate quiz re-attempts are blocked with `409`.
-- **Analytics & Chat**: Student stats, progress report, scoreboard leaderboard, and direct message send/history (`200`).
-- **Frontend Static Assets**: Verified `200 OK` responses for `Main.js`, `Quiz.html`, `Scoreboard.html`, `Progress.html`, and `Assignments-student.html`.
+20 of 20 checks passed against a local server and MySQL database:
+- Health check, registration, login and profile
+- Assignment creation and the teacher submission list
+- Quiz security: answers hidden from students, fake scores rejected or ignored, teacher submissions and repeat attempts blocked
+- Analytics, scoreboard and chat
+- Loading of key frontend files
 
----
+Video upload and playback were not covered by these checks.
 
 ## My Contribution
-- **[TODO: Fill in whether this was a solo or team project, and your specific contributions.]**
-
----
+- Solo project. I designed and built the application.
+- I used AI tools (Antigravity, Claude and ChatGPT) to review the code, fix bugs and improve the documentation.
 
 ## Limitations
-- **Video Watch Tracking**: `video_progress` is queried by analytics and engagement endpoints, but no backend route currently writes to `video_progress` when a student watches a video, so watched-video counts remain `0`.
-- **Quiz Editing**: `AcademicAPI.updateQuiz` in `frontend/api.js` references `PUT /api/quizzes/:id`, which is not implemented on the backend.
-- **Authenticated Video Streaming**: `/api/videos/stream/:filename` requires a Bearer token, so `<video>` elements in `watch.html` load via the static `/uploads/videos` path instead.
-- **Chat Transport & State**: Chat uses 3-second HTTP polling and in-memory Maps for online/typing indicators (which reset on server restart), rather than WebSockets (`socket.io` is listed in `package.json` but unused).
-- **Unused Dependencies & Helper Script**: `helmet`, `compression`, `morgan`, `express-rate-limit`, and `socket.io` are listed in `backend/package.json` but not wired into `server.js`; `backend/simulate_chat.js` requires `axios`, which is not in `package.json`.
-- **Git History**: Earlier commits on `main` (`ca946c4`, `0ea612a`) still contain old fallback strings in git history (not rewritten to preserve commit history).
-
----
+- Watched-video progress is not recorded, so the count stays 0.
+- Editing a published quiz is not implemented.
+- The protected video streaming route is not used; videos load directly from the uploads folder.
+- Chat checks for messages every 3 seconds; online status resets when the server restarts.
+- `helmet`, `compression`, `morgan`, `express-rate-limit` and `socket.io` are installed but not used.
+- `simulate_chat.js` needs `axios`, which is not listed in `package.json`.
+- Old fallback secrets remain in earlier Git history.
 
 ## Future Work
-- Add a `POST /api/videos/:id/progress` endpoint triggered by `watch.html` to record `video_progress`.
-- Implement `PUT /api/quizzes/:id` for editing published quizzes and teacher grading/feedback UI for assignment submissions.
-- Wire up `helmet`, `compression`, `express-rate-limit`, and `socket.io` for real-time chat and production hardening.
-- Add automated unit/integration tests (`npm test`) and cloud object storage (e.g., S3/Cloudinary) for uploaded videos and materials.
+- Record video watch progress.
+- Add quiz editing and assignment grading with feedback.
+- Add security middleware and real-time chat.
+- Add automated tests and cloud file storage.
