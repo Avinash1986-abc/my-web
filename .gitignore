@@ -1,5 +1,22 @@
+# Dependencies
+node_modules/
 backend/node_modules/
+frontend/node_modules/
+
+# Environment variables
+.env
+.ENV
+.env.*
+!.env.example
 backend/.env
 backend/.ENV
-frontend/node_modules/
+backend/.env.*
+!backend/.env.example
+
+# Uploaded user content
+backend/uploads/
+
+# Logs & OS files
+*.log
 .DS_Store
+Thumbs.db
