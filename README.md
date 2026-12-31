@@ -59,7 +59,7 @@ MySQL database (rural_learning_db)
 - Analytics, scoreboard and chat
 - Loading of key frontend files
 
-Video upload and playback were not covered by these checks.
+Also tested manually: video upload, student playback, and deleting videos and notes.
 
 ## My Contribution
 - Solo project. I designed and built the application.
@@ -72,7 +72,6 @@ Video upload and playback were not covered by these checks.
 - Chat checks for messages every 3 seconds; online status resets when the server restarts.
 - `helmet`, `compression`, `morgan`, `express-rate-limit` and `socket.io` are installed but not used.
 - `simulate_chat.js` needs `axios`, which is not listed in `package.json`.
-- Old fallback secrets remain in earlier Git history.
 
 ## Future Work
 - Record video watch progress.
