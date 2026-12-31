@@ -5,7 +5,7 @@
     <title>Quiz Studio — Rural Learning</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
     <script src="api.js"></script>
-    <script src="main.js"></script>
+    <script src="Main.js"></script>
     <style>
         :root {
             --primary: #52b788;
@@ -563,15 +563,19 @@ function startTimer(sec) {
 
 async function handleQuizSubmission() {
     clearInterval(timer);
-    let correct = 0;
-    activeQuiz.questions.forEach((q, i) => { if (userAnswers[i] === q.correct) correct++; });
-    await AcademicAPI.submitQuiz(activeQuiz.id, correct, activeQuiz.questions.length);
+    const res = await AcademicAPI.submitQuiz(activeQuiz.id, userAnswers);
+    if (!res || !res.success) {
+        alert("❌ " + (res?.message || "Failed to submit quiz."));
+        return;
+    }
+    const correct = res.score ?? 0;
+    const total = res.total ?? activeQuiz.questions.length;
     document.getElementById('quiz-player-view').style.display = 'none';
     document.getElementById('quiz-result-view').style.display = 'block';
-    const pct = Math.round((correct/activeQuiz.questions.length)*100);
+    const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
     document.getElementById('res-pct').innerText = pct + '%';
     document.getElementById('res-title').innerText = pct >= 50 ? "Passed!" : "Try Again!";
-    document.getElementById('res-desc').innerText = `You scored ${correct} out of ${activeQuiz.questions.length}.`;
+    document.getElementById('res-desc').innerText = `You scored ${correct} out of ${total}.`;
 }
 
 function logout() {
