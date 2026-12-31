@@ -1,7 +1,7 @@
 const express = require('express');
 const router  = express.Router();
 const db      = require('./Db');
-const { verifyToken, teacherOnly } = require('./Auth');
+const { verifyToken, teacherOnly, studentOnly } = require('./Auth');
 
 // ══════════════════════════════════════════════════
 // 1. CREATE QUIZ (Teacher Only)
@@ -53,9 +53,12 @@ router.get('/', verifyToken, async (req, res) => {
         const [rows] = await db.execute(sql, params);
 
         for (let quiz of rows) {
-            // Attach questions
+            // Attach questions (omit correct answers for students before submission)
+            const qCols = role === 'teacher'
+                ? '*'
+                : 'id, quiz_id, question, opt_a, opt_b, opt_c, opt_d';
             const [qns] = await db.execute(
-                "SELECT * FROM quiz_questions WHERE quiz_id = ?",
+                `SELECT ${qCols} FROM quiz_questions WHERE quiz_id = ? ORDER BY id ASC`,
                 [quiz.id]
             );
             quiz.questions = qns;
@@ -106,13 +109,17 @@ router.get('/teacher/quiz-results', verifyToken, teacherOnly, async (req, res) =
 });
 
 // ══════════════════════════════════════════════════
-// 3. SUBMIT QUIZ RESULT (Student Only)
+// 3. SUBMIT QUIZ RESULT (Student Only, Server-Graded)
 // POST /api/quizzes/:id/submit
 // ══════════════════════════════════════════════════
-router.post('/:id/submit', verifyToken, async (req, res) => {
-    const { score, total } = req.body;
+router.post('/:id/submit', verifyToken, studentOnly, async (req, res) => {
+    const { answers } = req.body || {};
     const studentId = req.user.id;
     const quizId    = req.params.id;
+
+    if (!answers || typeof answers !== 'object') {
+        return res.status(400).json({ success: false, message: "Answers are required for server-side grading." });
+    }
 
     try {
         // Block re-attempt
@@ -121,14 +128,34 @@ router.post('/:id/submit', verifyToken, async (req, res) => {
             [quizId, studentId]
         );
         if (existing.length > 0) {
-            return res.json({ success: false, message: "Already attempted." });
+            return res.status(409).json({ success: false, message: "Already attempted." });
         }
+
+        // Fetch questions and grade on the server
+        const [questions] = await db.execute(
+            "SELECT id, correct FROM quiz_questions WHERE quiz_id = ? ORDER BY id ASC",
+            [quizId]
+        );
+        if (questions.length === 0) {
+            return res.status(404).json({ success: false, message: "Quiz not found or has no questions." });
+        }
+
+        let score = 0;
+        questions.forEach((q, idx) => {
+            const submitted = Array.isArray(answers)
+                ? answers[idx]
+                : (answers[q.id] ?? answers[String(q.id)] ?? answers[idx] ?? answers[String(idx)]);
+            if (submitted && String(submitted).toUpperCase() === String(q.correct).toUpperCase()) {
+                score++;
+            }
+        });
+        const total = questions.length;
 
         await db.execute(
             "INSERT INTO quiz_attempts (quizId, studentId, score, total) VALUES (?, ?, ?, ?)",
             [quizId, studentId, score, total]
         );
-        res.json({ success: true, message: "Score saved!" });
+        res.json({ success: true, message: "Score saved!", score, total });
     } catch (err) {
         console.error("❌ Quiz Submit Error:", err.message);
         res.status(500).json({ success: false, message: "Error saving score" });

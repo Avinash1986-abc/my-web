@@ -3,9 +3,10 @@
  */
 
 // ── 1. CONFIGURATION ──
-const isLocal = true;
-const BASE_URL = 'http://127.0.0.1:5000/api';
-const ROOT_URL = 'http://127.0.0.1:5000';
+const isFileProtocol = window.location.protocol === 'file:';
+const ROOT_URL = isFileProtocol ? 'http://127.0.0.1:5000' : window.location.origin;
+const BASE_URL = `${ROOT_URL}/api`;
+const isLocal = ROOT_URL.includes('localhost') || ROOT_URL.includes('127.0.0.1');
 
 // ── 2. SESSION MANAGEMENT ──
 const saveToken = (token) => sessionStorage.setItem('rlt_token', token);
@@ -126,7 +127,7 @@ const AcademicAPI = {
     updateQuiz:      (id, data) => apiCall(`/quizzes/${id}`, 'PUT', data),
     deleteQuiz:      (id) => apiCall(`/quizzes/${id}`, 'DELETE'),
     getStudentStats: () => apiCall('/analytics/student-stats'),
-    submitQuiz:      (id, score, total) => apiCall(`/quizzes/${id}/submit`, 'POST', { score, total }),
+    submitQuiz:      (id, answers) => apiCall(`/quizzes/${id}/submit`, 'POST', { answers }),
     getScoreboard:   () => apiCall('/analytics/scoreboard'),
     getMyProgress:   () => apiCall('/analytics/progress')
 };

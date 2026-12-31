@@ -128,6 +128,4 @@ router.delete('/:id', verifyToken, teacherOnly, async (req, res) => {
     }
 });
 
-module.exports = router;  // ✅ NOTHING after this line
-
 module.exports = router;

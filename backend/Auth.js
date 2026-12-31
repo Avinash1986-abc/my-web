@@ -4,13 +4,20 @@ const jwt = require('jsonwebtoken');
 
 // ── 1. SECURITY GUARDS (MIDDLEWARE) ──
 
+const getJwtSecret = () => {
+    if (!process.env.JWT_SECRET) {
+        throw new Error('JWT_SECRET environment variable is required.');
+    }
+    return process.env.JWT_SECRET;
+};
+
 exports.verifyToken = (req, res, next) => {
     const authHeader = req.headers['authorization'];
     const token = authHeader && authHeader.split(' ')[1];
     if (!token) return res.status(401).json({ success: false, message: 'Authentication required.' });
 
     try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'REMOVED_SECRET');
+        const decoded = jwt.verify(token, getJwtSecret());
         req.user = decoded;
         next();
     } catch (err) {
@@ -88,7 +95,7 @@ exports.login = async (req, res) => {
         // ── SENIOR FIX: SET EXPIRY TO 30 DAYS ──
         const token = jwt.sign(
             { id: user.id, role: user.role, studentClass: user.studentClass, name: user.name, email: user.email },
-            process.env.JWT_SECRET || 'REMOVED_SECRET',
+            getJwtSecret(),
             { expiresIn: '30d' } // Users won't get logged out for a month!
         );
 

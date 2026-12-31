@@ -11,7 +11,9 @@ const { verifyToken, teacherOnly } = require('./Auth');
 // ══════════════════════════════════════════════════
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
-        cb(null, './uploads/assignments');
+        const dir = './uploads/assignments';
+        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+        cb(null, dir);
     },
     filename: (req, file, cb) => {
         cb(null, `${Date.now()}-${file.originalname}`);
@@ -94,11 +96,11 @@ router.get('/teacher/all-submissions', verifyToken, teacherOnly, async (req, res
                 u.name as studentName, 
                 a.title as assignmentTitle,
                 s.fileUrl,
-                s.submittedAt as createdAt
+                s.submitted_at as createdAt
             FROM submissions s
             INNER JOIN users u ON s.studentId = u.id
             INNER JOIN assignments a ON s.assignmentId = a.id
-            ORDER BY s.submittedAt DESC LIMIT 20
+            ORDER BY s.submitted_at DESC LIMIT 20
         `);
         res.json(rows);
     } catch (err) {

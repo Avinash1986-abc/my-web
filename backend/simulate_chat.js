@@ -6,21 +6,21 @@ async function simulate() {
     try {
         console.log("=== SIMULATING HTTP API CHAT ===");
 
-        // 1. Login as Student (Avinash Zirli)
+        // 1. Login as Student
         console.log("Logging in as student...");
         const studentLoginRes = await axios.post(`${BASE_URL}/auth/login`, {
-            email: 'user@example.com',
-            password: 'REMOVED_SECRET'
+            email: process.env.TEST_STUDENT_EMAIL || 'student@example.com',
+            password: process.env.TEST_STUDENT_PASSWORD || ''
         });
         const studentToken = studentLoginRes.data.token;
         const studentId = studentLoginRes.data.user.id;
         console.log("Student logged in! Token:", studentToken ? "YES" : "NO", "ID:", studentId);
 
-        // 2. Login as Teacher (Akash Zirli)
+        // 2. Login as Teacher
         console.log("Logging in as teacher...");
         const teacherLoginRes = await axios.post(`${BASE_URL}/auth/login`, {
-            email: 'user@example.com',
-            password: 'REMOVED_SECRET'
+            email: process.env.TEST_TEACHER_EMAIL || 'teacher@example.com',
+            password: process.env.TEST_TEACHER_PASSWORD || ''
         });
         const teacherToken = teacherLoginRes.data.token;
         const teacherId = teacherLoginRes.data.user.id;
